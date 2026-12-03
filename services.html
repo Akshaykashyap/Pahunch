@@ -13,6 +13,8 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/styles.css">
+
+
 </head>
 <body data-page="services">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -21,6 +23,8 @@
     <a class="brand" href="index.html" aria-label="PAHUNCH — home"><span class="brand__name">PAHUNCH</span><span class="brand__tag">Har Delivery, Aap Tak.</span></a>
     <nav class="main-nav" aria-label="Main"><ul><li><a href="index.html">Home</a></li><li><a href="services.html" aria-current="page">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
     <div class="header-actions">
+      <a class="icon-btn" href="checkout.html" aria-label="Cart"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg><span class="cart-count" data-cart-count hidden>0</span></a>
+      <a class="icon-btn" href="account.html" aria-label="My account"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></a>
       <button class="btn btn--primary" type="button" data-modal-open="launch">Download App</button>
       <button class="menu-toggle" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </div>
@@ -32,7 +36,7 @@
       <a class="brand" href="index.html"><span class="brand__name">PAHUNCH</span></a>
       <button class="menu-toggle" type="button" data-menu-toggle data-menu-close aria-label="Close menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-    <nav aria-label="Mobile"><ul><li><a href="index.html">Home</a></li><li><a href="services.html" aria-current="page">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li><li><a href="contact.html">Contact</a></li></ul></nav>
+    <nav aria-label="Mobile"><ul><li><a href="index.html">Home</a></li><li><a href="services.html" aria-current="page">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li><li><a href="contact.html">Contact</a></li><li><a href="account.html">My account &amp; orders</a></li></ul></nav>
     <button class="btn btn--primary" type="button" data-modal-open="launch">Download App</button>
     <span class="brand__tag">Har Delivery, Aap Tak.</span>
   </div>
@@ -44,39 +48,39 @@
   <div class="container split">
     <div class="split__media"><img src="assets/img/express.jpg" width="564" height="360" loading="lazy" alt="Kraft parcels with PAHUNCH labels and a teal PAHUNCH tote on a sunlit table"></div>
     <div class="split__copy"><span class="eyebrow">01 / Local delivery</span><h2 id="express-title">Express Delivery</h2><p class="lead">Important documents, a forgotten package or a parcel for someone across town. Make everyday sending simpler with local pick-up and delivery.</p>
-      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Convenient collection from your location</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Careful handling of documents and packages</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Clear delivery updates</li></ul><p class="note">For local, non-restricted items. Availability confirmed at launch.</p><button class="btn btn--primary" type="button" data-modal-open="launch">Get Started</button></div>
+      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Convenient collection from your location</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Careful handling of documents and packages</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Clear delivery updates</li></ul><p class="note">For local, non-restricted items. Availability confirmed at launch.</p><a class="btn btn--primary" href="request.html?type=express">Get Started</a></div>
   </div>
 </section>
 <section class="section section--bg service-row" id="grocery" aria-labelledby="grocery-title">
   <div class="container split split--reverse">
     <div class="split__media"><img src="assets/img/grocery.jpg" width="564" height="360" loading="lazy" alt="Paper and cloth shopping bags filled with fresh vegetables and pantry staples in front of a mountain-view window"></div>
     <div class="split__copy"><span class="eyebrow">02 / Local delivery</span><h2 id="grocery-title">Grocery &amp; Essentials</h2><p class="lead">From fresh produce to pantry staples, connect with neighbourhood stores and get your daily household requirements delivered.</p>
-      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Shop from local grocery businesses</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Fresh produce and everyday essentials</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Less time on errands, more time for you</li></ul><button class="btn btn--primary" type="button" data-modal-open="launch">Get Started</button></div>
+      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Shop from local grocery businesses</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Fresh produce and everyday essentials</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Less time on errands, more time for you</li></ul><a class="btn btn--primary" href="shops.html?cat=grocery">Get Started</a></div>
   </div>
 </section>
 <section class="section section--white service-row" id="food" aria-labelledby="food-title">
   <div class="container split">
     <div class="split__media"><img src="assets/img/food.jpg" width="564" height="360" loading="lazy" alt="Takeaway box of momos and a bowl of curry with flatbread on a wooden caf&eacute; table"></div>
     <div class="split__copy"><span class="eyebrow">03 / Local delivery</span><h2 id="food-title">Food Delivery</h2><p class="lead">Your favourite local flavours, brought closer. Discover meals from restaurants and caf&eacute;s around Dharamshala, for busy days and relaxed evenings.</p>
-      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Meals from local restaurants and caf&eacute;s</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Convenient delivery to your doorstep</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Support the places you love</li></ul><button class="btn btn--primary" type="button" data-modal-open="launch">Get Started</button></div>
+      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Meals from local restaurants and caf&eacute;s</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Convenient delivery to your doorstep</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Support the places you love</li></ul><a class="btn btn--primary" href="shops.html?cat=food">Get Started</a></div>
   </div>
 </section>
 <section class="section section--bg service-row" id="pharmacy" aria-labelledby="pharmacy-title">
   <div class="container split split--reverse">
     <div class="split__media"><img src="assets/img/pharmacy.jpg" width="564" height="360" loading="lazy" alt="A pharmacist packing medicines into a paper bag at a neighbourhood pharmacy counter"></div>
     <div class="split__copy"><span class="eyebrow">04 / Local delivery</span><h2 id="pharmacy-title">Pharmacy Delivery</h2><p class="lead">Connect with local pharmacies for medicines and pharmacy essentials, with a thoughtful delivery experience when you need it.</p>
-      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Access to neighbourhood pharmacies</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Careful handling of pharmacy essentials</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Convenient collection and doorstep delivery</li></ul><p class="note">Valid prescription required where applicable. Subject to pharmacy availability. Not an emergency service.</p><button class="btn btn--primary" type="button" data-modal-open="launch">Get Started</button></div>
+      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Access to neighbourhood pharmacies</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Careful handling of pharmacy essentials</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Convenient collection and doorstep delivery</li></ul><p class="note">Valid prescription required where applicable. Subject to pharmacy availability. Not an emergency service.</p><a class="btn btn--primary" href="shops.html?cat=pharmacy">Get Started</a></div>
   </div>
 </section>
 <section class="section section--white service-row" id="pickdrop" aria-labelledby="pickdrop-title">
   <div class="container split">
     <div class="split__media"><img src="assets/img/pickdrop.jpg" width="564" height="360" loading="lazy" alt="A delivery partner handing a small parcel to a smiling woman at her garden doorstep"></div>
     <div class="split__copy"><span class="eyebrow">05 / Local delivery</span><h2 id="pickdrop-title">Local Pick &amp; Drop</h2><p class="lead">A collection from a nearby shop, an item left with a friend or something that needs to get across town. Let local delivery take care of the trip.</p>
-      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Flexible local collection and drop-off</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Useful for everyday personal errands</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>One simple way to connect two locations</li></ul><p class="note">Item eligibility and service coverage apply.</p><button class="btn btn--primary" type="button" data-modal-open="launch">Get Started</button></div>
+      <ul class="checklist"><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Flexible local collection and drop-off</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Useful for everyday personal errands</li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>One simple way to connect two locations</li></ul><p class="note">Item eligibility and service coverage apply.</p><a class="btn btn--primary" href="request.html?type=pickdrop">Get Started</a></div>
   </div>
 </section>
 <section class="section--mint cta" aria-labelledby="cta-title">
-  <div class="container"><h2 id="cta-title">A simpler way to get it delivered.</h2><p>Explore local delivery for your everyday needs. Launching in Dharamshala.</p><button class="btn btn--primary" type="button" data-modal-open="launch">Get Started</button></div>
+  <div class="container"><h2 id="cta-title">A simpler way to get it delivered.</h2><p>Explore local delivery for your everyday needs. Launching in Dharamshala.</p><a class="btn btn--primary" href="shops.html?cat=grocery">Order now</a></div>
 </section>
 
 </main>
@@ -92,7 +96,7 @@
       </div>
       <div class="footer-col"><h3>Quick links</h3><ul>
         <li><a href="index.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="contact.html">Contact</a></li></ul></div>
-      <div class="footer-col"><h3>Our services</h3><ul><li><a href="services.html#express">Express Delivery</a></li><li><a href="services.html#grocery">Grocery &amp; Essentials</a></li><li><a href="services.html#food">Food Delivery</a></li><li><a href="services.html#pharmacy">Pharmacy Delivery</a></li><li><a href="services.html#pickdrop">Local Pick &amp; Drop</a></li></ul></div>
+      <div class="footer-col"><h3>Our services</h3><ul><li><a href="request.html?type=express">Express Delivery</a></li><li><a href="shops.html?cat=grocery">Grocery &amp; Essentials</a></li><li><a href="shops.html?cat=food">Food Delivery</a></li><li><a href="shops.html?cat=pharmacy">Pharmacy Delivery</a></li><li><a href="request.html?type=pickdrop">Local Pick &amp; Drop</a></li></ul></div>
       <div class="footer-col"><h3>Work with us</h3><ul>
         <li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li>
         <li><a href="tel:+919857694771">+91 98576 94771</a></li><li><a href="mailto:akshay95kashyap@gmail.com">akshay95kashyap@gmail.com</a></li></ul></div>

@@ -1,1 +1,40 @@
-# Pahunch
+# PAHUNCH — website + ordering platform (Phase 1)
+
+Static website (HTML/CSS/JS) + Supabase (database, login) + Netlify Functions (Razorpay payments).
+
+## What works
+Services → shop listings (Grocery / Food / Pharmacy) → shop detail with menu → cart → checkout (COD or Razorpay) →
+order tracking. Express and Pick & Drop requests. Customer accounts. Admin / shop-owner / rider dashboard.
+
+## Run it with NO setup (demo mode)
+Open `index.html` through any static server (or deploy as-is). While `assets/js/config.js` has empty Supabase values the site runs in
+**demo mode**: data lives only in the visitor's browser. Demo logins: `admin@pahunch.demo / admin123`, `rider@pahunch.demo / rider123`.
+
+## Go live (≈ 30 minutes)
+
+### 1. Supabase (free)
+1. supabase.com → New project (region: Mumbai / `ap-south-1`). Save the database password.
+2. **SQL Editor → New query** → paste `supabase/schema.sql` → Run. Then paste `supabase/seed.sql` → Run (sample shops; delete/replace later from the admin panel).
+3. **Authentication → Providers → Email**: for launch, turn **off "Confirm email"** (or keep it on and customers confirm by email).
+4. **Project Settings → API**: copy *Project URL* and the *anon public* key into `assets/js/config.js`.
+5. Sign up on your website with your own email, then in SQL Editor run:
+   `update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'YOUR_EMAIL');`
+   → open `/admin.html`. From there add shops, items, riders and shop owners (Users tab).
+
+### 2. Netlify (deploy from Git — needed for payment functions)
+Netlify "drag & drop" does **not** run functions. Use GitHub + Netlify (free):
+1. Push this folder to a GitHub repo → Netlify → *Add new site → Import from Git*. No build command; publish directory `.`
+2. **Site settings → Environment variables** add:
+   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (**secret** — Supabase → Settings → API → service_role),
+   `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
+3. Razorpay Dashboard → Settings → Webhooks → add `https://YOUR-SITE/.netlify/functions/razorpay-webhook`, events `payment.captured`, `payment.failed`, same secret as above. Start with **Test mode** keys.
+4. Forms on Partner / Delivery / Contact pages are handled by Netlify Forms automatically (Netlify → Forms).
+
+> Never put the service_role key or Razorpay secret in `config.js` or any browser file.
+
+## Roles
+`customer` (default) · `shop_owner` (their shop, menu, orders) · `rider` (assigned deliveries) · `admin` (everything).
+
+## Before real customers
+Replace sample shops/prices, set real delivery fees, add Privacy Policy & Terms pages, test one full COD and one Razorpay test order,
+and add Supabase email SMTP (default sender is rate-limited).
