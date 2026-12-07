@@ -1,0 +1,39 @@
+{
+  "name": "PAHUNCH \u2014 Har Delivery, Aap Tak.",
+  "short_name": "PAHUNCH",
+  "description": "Local delivery in Dharamshala: groceries, food, medicines and parcels.",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F7FA",
+  "theme_color": "#152B45",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Browse shops",
+      "url": "shops.html"
+    },
+    {
+      "name": "My orders",
+      "url": "account.html"
+    }
+  ]
+}

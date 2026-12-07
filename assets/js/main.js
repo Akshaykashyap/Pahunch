@@ -45,9 +45,21 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   window.PAHUNCH = { openModal: openModal, closeModal: closeModal };
+  var deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; });
+  window.addEventListener("appinstalled", function () { deferredInstall = null; });
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
   doc.addEventListener("click", function (e) {
+    var soc = e.target.closest("[data-social]");
+    if (soc) { var urls = (window.PAHUNCH_CONFIG && window.PAHUNCH_CONFIG.SOCIAL) || {}, u = urls[soc.getAttribute("data-social")]; if (u) { window.open(u, "_blank", "noopener"); } else openModal("info"); return; }
     var opener = e.target.closest("[data-modal-open]");
-    if (opener) { e.preventDefault(); openModal(opener.getAttribute("data-modal-open")); return; }
+    if (opener) {
+      e.preventDefault();
+      if (opener.getAttribute("data-modal-open") === "launch" && deferredInstall) {
+        var dp = deferredInstall; deferredInstall = null; dp.prompt(); dp.userChoice.finally(function () {}); return;
+      }
+      openModal(opener.getAttribute("data-modal-open")); return;
+    }
     if (e.target.closest("[data-modal-close]")) { closeModal(); return; }
     if (layer && e.target === layer) closeModal();
   });
@@ -119,6 +131,15 @@
         if (success) { form.reset(); fields.forEach(function (f) { f.classList.remove("has-value"); }); openModal("success"); } else { openModal("error"); }
       };
       if (window.PAHUNCH_PREVIEW) { setTimeout(function () { done(true); }, 450); return; }
+      var fd = new FormData(form), obj = {}; fd.forEach(function (v, k) { obj[k] = String(v).trim(); });
+      if (obj["bot-field"]) { done(true); return; }
+      if (window.PAH && window.PAH.LIVE && window.PAH.api) {
+        var kind = { "partner-registration": "partner", "delivery-partner-registration": "rider", "contact": "contact" }[obj["form-name"]];
+        var det = {}; Object.keys(obj).forEach(function (k) { if (["form-name", "bot-field", "owner-name", "full-name", "phone", "email"].indexOf(k) < 0 && obj[k]) det[k] = obj[k]; });
+        window.PAH.api.ready().then(function () { return window.PAH.api.submitLead({ kind: kind, name: obj["owner-name"] || obj["full-name"] || "", phone: obj.phone || null, email: obj.email || null, details: det }); })
+          .then(function () { done(true); }).catch(function () { done(false); });
+        return;
+      }
       var body = new URLSearchParams(new FormData(form)).toString();
       fetch(form.getAttribute("action") || "/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body })
         .then(function (r) { done(r.ok); })

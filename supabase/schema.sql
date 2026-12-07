@@ -302,6 +302,43 @@ begin
   update public.profiles set role = 'shop_owner' where id = v_uid and role = 'customer';
 end $$;
 
+
+-- ───────────────────────── Website forms: partner / rider applications & contact messages ─────────────────────────
+create table if not exists public.leads (
+  id          uuid primary key default gen_random_uuid(),
+  lead_no     integer generated always as identity (start with 1),
+  kind        text not null check (kind in ('partner','rider','contact')),
+  name        text not null check (char_length(name) between 1 and 120),
+  phone       text,
+  email       text,
+  details     jsonb not null default '{}'::jsonb,   -- business name, category, vehicle, message, etc.
+  status      text not null default 'new' check (status in ('new','contacted','approved','rejected','closed')),
+  admin_note  text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists leads_kind_idx on public.leads(kind, created_at desc);
+alter table public.leads enable row level security;
+drop policy if exists leads_insert_public on public.leads;
+create policy leads_insert_public on public.leads for insert to anon, authenticated
+  with check (status = 'new' and admin_note is null and char_length(details::text) < 4000);
+drop policy if exists leads_admin_select on public.leads;
+create policy leads_admin_select on public.leads for select using (public.is_admin());
+drop policy if exists leads_admin_update on public.leads;
+create policy leads_admin_update on public.leads for update using (public.is_admin()) with check (public.is_admin());
+grant insert on public.leads to anon, authenticated;
+grant select, update on public.leads to authenticated;
+
+-- Cash on delivery: when an order is marked delivered, mark it paid (runs after guard_order_update, name sorts later)
+create or replace function public.cod_mark_paid() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'delivered' and new.payment_method = 'cod' and new.payment_status = 'pending' then
+    new.payment_status := 'paid';
+  end if;
+  return new;
+end $$;
+drop trigger if exists orders_zz_cod_paid on public.orders;
+create trigger orders_zz_cod_paid before update on public.orders for each row execute function public.cod_mark_paid();
+
 -- grants
 grant usage on schema public to anon, authenticated;
 grant select on public.shops, public.items to anon, authenticated;

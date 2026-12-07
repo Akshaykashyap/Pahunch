@@ -18,6 +18,15 @@
   var cleanPhone = function (p) { return String(p || "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, ""); };
   var fmtDate = function (iso) { try { return new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; } };
 
+  function shopCard(s) {
+    var open = s.is_open;
+    return '<li class="shop-card' + (open ? "" : " is-closed") + '"><a href="shop.html?id=' + encodeURIComponent(s.id) + '" aria-label="' + esc(s.name) + (open ? "" : " (closed)") + '">' +
+      '<div class="shop-card__img"><img src="' + esc(s.image_url || "assets/img/grocery.jpg") + '" alt="" loading="lazy" width="565" height="360"><span class="chip ' + (open ? "chip--open" : "chip--closed") + '">' + (open ? "Open" : "Closed") + '</span></div>' +
+      '<div class="shop-card__body"><span class="shop-card__cat">' + esc(CATS[s.category] || s.category) + '</span><h3>' + esc(s.name) + '</h3><p class="shop-card__tag">' + esc(s.tagline || "") + '</p>' +
+      '<ul class="shop-meta"><li>' + icon("pin") + esc(s.area) + '</li><li>' + icon("clock") + '~' + (s.prep_minutes + 20) + ' min</li><li>' + icon("truck") + (s.delivery_fee ? rupee(s.delivery_fee) : "Free") + '</li></ul>' +
+      '<p class="note">' + (s.min_order ? "Min order " + rupee(s.min_order) + " \u00b7 " : "") + esc(s.opening_hours || "") + '</p></div></a></li>';
+  }
+
   /* ---------------- toast ---------------- */
   function toast(msg, type) {
     var host = $("#toast-host");
@@ -179,6 +188,26 @@
       riders: function () { var d = load(); staff(d); return delay(d.users.filter(function (u) { return u.role === "rider"; }).map(function (u) { return { id: u.id, full_name: u.full_name, phone: u.phone }; })); },
       setRole: function (email, role) { var d = load(); staff(d); var u = d.users.filter(function (x) { return x.email === email.trim().toLowerCase(); })[0]; if (!u) throw new Error("No user with that email."); u.role = role; save(d); return delay(); },
       assignOwner: function (shopId, email) { var d = load(); staff(d); var u = d.users.filter(function (x) { return x.email === email.trim().toLowerCase(); })[0]; if (!u) throw new Error("No user with that email."); u.role = u.role === "admin" ? "admin" : "shop_owner"; d.shops.filter(function (s) { return s.id === shopId; })[0].owner_id = u.id; save(d); return delay(); },
+      submitLead: function (kind, data) {
+        var d = load(); d.leads = d.leads || { partner: [], rider: [], contact: [] };
+        if (data.phone && !validPhone(data.phone)) throw new Error("Enter a valid 10-digit mobile number.");
+        var row = Object.assign({ id: uid(), status: "new", admin_note: null, created_at: new Date().toISOString() }, data); if (row.phone) row.phone = cleanPhone(row.phone);
+        d.leads[kind].push(row); save(d);
+        try { if (/netlify\.app$/.test(location.hostname)) fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(Object.assign({ "form-name": data.__form || "" }, data)).toString() }); } catch (e) {}
+        return delay();
+      },
+      adminLeads: function (kind) { var d = load(); staff(d); return delay(((d.leads || {})[kind] || []).slice().sort(function (a, b) { return b.created_at < a.created_at ? -1 : 1; }).map(clone)); },
+      updateLead: function (kind, id, patch) { var d = load(); staff(d); var r = ((d.leads || {})[kind] || []).filter(function (x) { return x.id === id; })[0]; if (!r) throw new Error("Not found."); Object.assign(r, patch); save(d); return delay(clone(r)); },
+      forgotPassword: function () { return Promise.reject(new Error("Password reset by email works on the live site. In demo mode, use Sign up with a new email.")); },
+      onRecovery: function () {},
+      updatePassword: function () { return Promise.reject(new Error("Not available in demo mode.")); },
+      submitLead: function (l) {
+        var d = load(); d.leads = d.leads || []; d.leadSeq = d.leadSeq || 1;
+        d.leads.push({ id: uid(), lead_no: d.leadSeq++, kind: l.kind, name: l.name, phone: l.phone || null, email: l.email || null, details: l.details || {}, status: "new", admin_note: null, created_at: new Date().toISOString() });
+        save(d); return delay();
+      },
+      adminLeads: function () { var d = load(); staff(d); return delay(clone((d.leads || []).slice().sort(function (a, b) { return b.created_at < a.created_at ? -1 : 1; }))); },
+      updateLead: function (id, patch) { var d = load(); staff(d); var l = (d.leads || []).filter(function (x) { return x.id === id; })[0]; Object.assign(l, patch); save(d); return delay(clone(l)); },
       resetDemo: function () { localStorage.removeItem(DB); localStorage.removeItem(SES); localStorage.removeItem(CART_KEY); }
     };
   })();
@@ -196,7 +225,7 @@
       mode: "live",
       ready: async function () {
         if (sb) return;
-        await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js");
+        await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js");
         sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
       },
       session: async function () {
@@ -249,14 +278,28 @@
       myRequests: async function () { var s = await Live.session(); return ok(await sb.from("delivery_requests").select("*").eq("customer_id", s.user.id).order("created_at", { ascending: false })); },
       adminOrders: async function () { return ok(await sb.from("orders").select(ORDER_SEL).order("created_at", { ascending: false }).limit(300)); },
       updateOrder: async function (id, patch) { return ok(await sb.from("orders").update(patch).eq("id", id).select(ORDER_SEL).single()); },
-      adminShops: async function () { return ok(await sb.from("shops").select("*").order("name")); },
-      saveShop: async function (s) { var row = Object.assign({}, s); if (!row.id) delete row.id; return ok(await sb.from("shops").upsert(row).select().single()); },
+      adminShops: async function () { var ses = await Live.session(), q = sb.from("shops").select("*").order("name"); if (ses && ses.profile.role !== "admin") q = q.eq("owner_id", ses.user.id); return ok(await q); },
+      saveShop: async function (s) { var row = Object.assign({}, s), id = row.id; delete row.id; return ok(id ? await sb.from("shops").update(row).eq("id", id).select().single() : await sb.from("shops").insert(row).select().single()); },
       adminItems: async function (shopId) { return ok(await sb.from("items").select("*").eq("shop_id", shopId).order("sort_order")); },
-      saveItem: async function (it) { var row = Object.assign({}, it); if (!row.id) delete row.id; return ok(await sb.from("items").upsert(row).select().single()); },
+      saveItem: async function (it) { var row = Object.assign({}, it), id = row.id; delete row.id; return ok(id ? await sb.from("items").update(row).eq("id", id).select().single() : await sb.from("items").insert(row).select().single()); },
       deleteItem: async function (id) { ok(await sb.from("items").delete().eq("id", id)); },
       adminRequests: async function () { return ok(await sb.from("delivery_requests").select("*").order("created_at", { ascending: false }).limit(300)); },
       updateRequest: async function (id, patch) { return ok(await sb.from("delivery_requests").update(patch).eq("id", id).select().single()); },
+      submitLead: async function (kind, data) {
+        var table = { partner: "partner_leads", rider: "rider_leads", contact: "contact_messages" }[kind], row = Object.assign({}, data); delete row.__form;
+        if (row.phone) { if (!validPhone(row.phone)) throw new Error("Enter a valid 10-digit mobile number."); row.phone = cleanPhone(row.phone); } else delete row.phone;
+        Object.keys(row).forEach(function (k) { if (typeof row[k] === "string") row[k] = row[k].trim(); if (row[k] === "") delete row[k]; });
+        ok(await sb.from(table).insert(row));
+      },
+      adminLeads: async function (kind) { var t = { partner: "partner_leads", rider: "rider_leads", contact: "contact_messages" }[kind]; return ok(await sb.from(t).select("*").order("created_at", { ascending: false }).limit(300)); },
+      updateLead: async function (kind, id, patch) { var t = { partner: "partner_leads", rider: "rider_leads", contact: "contact_messages" }[kind]; return ok(await sb.from(t).update(patch).eq("id", id).select().single()); },
+      forgotPassword: async function (email) { var r = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname.replace(/[^/]*$/, "") + "auth.html?mode=reset" }); if (r.error) throw new Error(r.error.message); },
+      onRecovery: function (cb) { sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") cb(); }); },
+      updatePassword: async function (pw) { var r = await sb.auth.updateUser({ password: pw }); if (r.error) throw new Error(r.error.message); },
       riders: async function () { return ok(await sb.rpc("list_riders")) || []; },
+      submitLead: async function (l) { ok(await sb.from("leads").insert({ kind: l.kind, name: l.name, phone: l.phone || null, email: l.email || null, details: l.details || {} })); },
+      adminLeads: async function () { return ok(await sb.from("leads").select("*").order("created_at", { ascending: false }).limit(300)); },
+      updateLead: async function (id, patch) { return ok(await sb.from("leads").update(patch).eq("id", id).select().single()); },
       setRole: async function (email, role) { ok(await sb.rpc("admin_set_role", { p_email: email, p_role: role })); },
       assignOwner: async function (shopId, email) { ok(await sb.rpc("admin_assign_shop_owner", { p_shop: shopId, p_email: email })); }
     };
@@ -277,7 +320,7 @@
     return s;
   }
   function demoBanner() {
-    if (LIVE || $("#demo-banner")) return;
+    if (LIVE || $("#demo-banner") || !document.body.hasAttribute("data-app")) return;
     var b = document.createElement("div"); b.id = "demo-banner"; b.className = "demo-banner";
     b.innerHTML = '<span><strong>Demo mode</strong> — data is saved only in this browser. Connect Supabase in <code>assets/js/config.js</code> to go live.</span><button type="button" data-demo-reset>Reset demo</button>';
     document.body.insertBefore(b, document.body.firstChild);
@@ -307,5 +350,5 @@
   });
 
   window.PAH = { LIVE: LIVE, api: API, cart: Cart, $: $, $$: $$, esc: esc, rupee: rupee, icon: icon, qs: qs, toast: toast, STATUS: STATUS, REQ_STATUS: REQ_STATUS, CATS: CATS,
-    getSession: getSession, requireLogin: requireLogin, setError: setError, checkFields: checkFields, uid: uid, validPhone: validPhone, fmtDate: fmtDate, isAppPage: isAppPage };
+    getSession: getSession, requireLogin: requireLogin, shopCard: shopCard, setError: setError, checkFields: checkFields, uid: uid, validPhone: validPhone, fmtDate: fmtDate, isAppPage: isAppPage };
 })();

@@ -28,7 +28,7 @@ Netlify "drag & drop" does **not** run functions. Use GitHub + Netlify (free):
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (**secret** — Supabase → Settings → API → service_role),
    `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
 3. Razorpay Dashboard → Settings → Webhooks → add `https://YOUR-SITE/.netlify/functions/razorpay-webhook`, events `payment.captured`, `payment.failed`, same secret as above. Start with **Test mode** keys.
-4. Forms on Partner / Delivery / Contact pages are handled by Netlify Forms automatically (Netlify → Forms).
+4. Partner / Delivery Partner / Contact forms: once Supabase is configured they are saved in the database (admin panel → *Leads & messages*). Until then they fall back to Netlify Forms (Netlify → Forms).
 
 > Never put the service_role key or Razorpay secret in `config.js` or any browser file.
 
@@ -38,3 +38,18 @@ Netlify "drag & drop" does **not** run functions. Use GitHub + Netlify (free):
 ## Before real customers
 Replace sample shops/prices, set real delivery fees, add Privacy Policy & Terms pages, test one full COD and one Razorpay test order,
 and add Supabase email SMTP (default sender is rate-limited).
+
+## Pages
+`index` · `services` · `about` · `partner-with-us` · `delivery-partner` · `contact` · `shops` · `shop` · `checkout` · `order` · `auth` · `account` · `request` · `admin` · `privacy` · `terms` · `404`.
+
+## Installable app (PWA)
+The site is installable on phones ("Download App" button / browser menu → *Install app* / *Add to Home Screen*). A Play Store / App Store app (Expo) is Phase 2 and will use the same Supabase backend.
+
+## Social links
+Put your real profile URLs in `assets/js/config.js` → `SOCIAL`; the footer icons then open them.
+
+## Legal
+`privacy.html` and `terms.html` are sensible starting texts for this platform. **Have a lawyer review them** before launch (especially refunds, pharmacy rules and your registered business details).
+
+## Tested
+SQL schema + security rules on Postgres 16; full browser flow (browse → order → admin → rider → COD paid) against a local PostgREST with the real security rules (42 checks); Razorpay functions with mocked Razorpay/Supabase. **Not yet exercised with real Supabase Auth emails or real Razorpay keys** — do one test order in Razorpay *Test mode* first.

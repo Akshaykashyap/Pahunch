@@ -8,7 +8,9 @@ Extend the PAHUNCH marketing site into a working ordering platform (website firs
 - Pages: shop listing (grocery/food/pharmacy), shop detail + menu, cart/checkout, order tracking, login/signup, account
 - Express & Pick&Drop request form
 - Razorpay (online) + COD; Netlify Functions for order creation, signature verification, webhook
-- Admin / shop-owner / rider dashboard (orders, requests, shops, menu, users)
+- Admin / shop-owner / rider dashboard (overview, orders, requests, leads & messages, shops, menu, users)
+- Partner / Delivery Partner / Contact forms stored in DB (leads); Privacy Policy and Terms pages
+- Installable PWA (manifest + service worker)
 
 **Out of scope / next phases**
 - Phase 2: mobile app (Expo/React Native, same Supabase backend)
