@@ -10,8 +10,12 @@ create table if not exists public.profiles (
   full_name   text,
   phone       text,
   role        text not null default 'customer' check (role in ('customer','shop_owner','rider','admin')),
+  address     text,          -- default delivery address (pre-fills checkout)
+  area        text,
   created_at  timestamptz not null default now()
 );
+alter table public.profiles add column if not exists address text;
+alter table public.profiles add column if not exists area text;
 
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -338,6 +342,19 @@ begin
 end $$;
 drop trigger if exists orders_zz_cod_paid on public.orders;
 create trigger orders_zz_cod_paid before update on public.orders for each row execute function public.cod_mark_paid();
+
+
+-- Setup check used by /diagnose.html (returns only booleans and a count, no personal data)
+create or replace function public.pahunch_health() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'schema', 2,
+    'leads', to_regclass('public.leads') is not null,
+    'profile_address', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'address'),
+    'place_order', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'place_order'),
+    'active_shops', (select count(*) from public.shops where is_active))
+$$;
+grant execute on function public.pahunch_health() to anon, authenticated;
 
 -- grants
 grant usage on schema public to anon, authenticated;

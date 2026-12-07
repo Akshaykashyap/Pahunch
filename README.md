@@ -39,8 +39,17 @@ Netlify "drag & drop" does **not** run functions. Use GitHub + Netlify (free):
 Replace sample shops/prices, set real delivery fees, add Privacy Policy & Terms pages, test one full COD and one Razorpay test order,
 and add Supabase email SMTP (default sender is rate-limited).
 
+## If something does not work — open `/diagnose.html`
+It checks your Supabase URL/key, whether the tables exist, whether "Confirm email" is on, and whether the payment functions are deployed, and tells you what to fix.
+
+## Updating an existing install
+If you already ran `schema.sql` earlier, also run `supabase/update-001-profile-address.sql` once (adds the saved-address column and the setup-check function). Keep your own values in `assets/js/config.js` when you copy new files over.
+
+## Razorpay API keys ask for "Server IP addresses"?
+Netlify Functions have no fixed IP. In the "Add your server IPs" pop-up clear the box and choose **Generate without IP whitelist** (Test mode asks no OTP). Your secret stays only in Netlify environment variables, and every payment is verified with a signature on the server.
+
 ## Pages
-`index` · `services` · `about` · `partner-with-us` · `delivery-partner` · `contact` · `shops` · `shop` · `checkout` · `order` · `auth` · `account` · `request` · `admin` · `privacy` · `terms` · `404`.
+`diagnose` · `index` · `services` · `about` · `partner-with-us` · `delivery-partner` · `contact` · `shops` · `shop` · `checkout` · `order` · `auth` · `account` · `request` · `admin` · `privacy` · `terms` · `404`.
 
 ## Installable app (PWA)
 The site is installable on phones ("Download App" button / browser menu → *Install app* / *Add to Home Screen*). A Play Store / App Store app (Expo) is Phase 2 and will use the same Supabase backend.

@@ -38,21 +38,44 @@
       <a class="brand" href="index.html"><span class="brand__name">PAHUNCH</span></a>
       <button class="menu-toggle" type="button" data-menu-toggle data-menu-close aria-label="Close menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-    <nav aria-label="Mobile"><ul><li><a href="index.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li><li><a href="contact.html">Contact</a></li><li><a href="account.html">My account &amp; orders</a></li></ul></nav>
+    <nav aria-label="Mobile"><ul><li><a href="index.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li><li><a href="contact.html">Contact</a></li><li><a href="account.html">My dashboard</a></li></ul></nav>
     <button class="btn btn--primary" type="button" data-modal-open="launch">Download App</button>
     <span class="brand__tag">Har Delivery, Aap Tak.</span>
   </div>
 </div>
-<main id="main"><section class="section section--bg"><div class="container"><p class="muted" id="acc-loading" role="status">Loading…</p>
+<main id="main">
+<section class="dash-hero"><div class="container dash-hero__in">
+  <span class="avatar" id="acc-avatar" aria-hidden="true"></span>
+  <div class="dash-hero__txt"><span class="eyebrow">My dashboard</span><h1 id="acc-hello">Hello</h1><p id="acc-email"></p><p class="dash-chips"><span class="chip chip--open" id="acc-role"></span><span class="note" id="acc-since"></span></p></div>
+  <div class="btn-row"><a class="btn btn--primary" id="staff-link" href="admin.html" hidden></a><button class="btn btn--secondary" type="button" data-logout>Log out</button></div>
+</div></section>
+<section class="section section--bg" style="padding-top:32px"><div class="container"><p class="muted" id="acc-loading" role="status">Loading…</p>
   <div id="acc-main" hidden>
-    <div class="order-head"><div><span class="eyebrow">My account</span><h1 id="acc-hello"></h1><p class="muted" id="acc-email"></p></div><div class="btn-row"><a class="btn btn--teal" id="staff-link" href="admin.html" hidden></a><button class="btn btn--secondary" type="button" data-logout>Log out</button></div></div>
-    <div class="order-grid">
-      <div><h2 class="mini-h2">My orders</h2><p class="muted" id="orders-loading" role="status">Loading…</p><ul class="list-cards" id="orders-list"></ul>
-        <div id="requests-wrap" hidden><h2 class="mini-h2" style="margin-top:32px">Express &amp; Pick &amp; Drop requests</h2><ul class="list-cards" id="requests-list"></ul></div></div>
-      <form class="form-card" id="profile-form" novalidate><h2 class="form-title">Profile</h2><div class="fields" style="grid-template-columns:1fr">
-        <div class="field"><label for="pf-name">Full name *</label><input class="input" id="pf-name" name="full_name" required autocomplete="name"></div>
-        <div class="field"><label for="pf-phone">Mobile number *</label><input class="input" id="pf-phone" name="phone" type="tel" required autocomplete="tel"></div></div>
-        <div class="form-actions"><button class="btn btn--primary btn--block" type="submit">Save profile</button></div></form>
+    <div class="stats" id="dash-stats"></div>
+    <div class="dash-actions" id="dash-actions"></div>
+    <div class="tabs tabs--scroll" id="dash-tabs" role="tablist" aria-label="Dashboard sections" style="margin-top:28px">
+      <button type="button" role="tab" data-dtab="orders">My orders</button><button type="button" role="tab" data-dtab="requests">Requests</button><button type="button" role="tab" data-dtab="profile">Profile &amp; address</button><button type="button" role="tab" data-dtab="security">Password</button>
+    </div>
+    <div id="pane-orders" role="tabpanel"><div class="adm-toolbar"><label class="sr-only" for="ord-filter">Show</label><select class="select select--sm has-value" id="ord-filter"><option value="all">All orders</option><option value="active">Active</option><option value="past">Delivered &amp; cancelled</option></select></div><p class="muted" id="orders-loading" role="status">Loading…</p><ul class="list-cards" id="orders-list"></ul></div>
+    <div id="pane-requests" role="tabpanel" hidden><ul class="list-cards" id="requests-list"></ul><p class="muted" id="requests-empty" hidden>No Express or Pick &amp; Drop requests yet.</p></div>
+    <div id="pane-profile" role="tabpanel" hidden>
+      <form class="form-card narrow" id="profile-form" novalidate><h2 class="form-title">Profile &amp; default address</h2><p class="note">Your address is pre-filled at checkout.</p>
+        <div class="fields">
+          <div class="field"><label for="pf-name">Full name *</label><input class="input" id="pf-name" name="full_name" required autocomplete="name"></div>
+          <div class="field"><label for="pf-phone">Mobile number *</label><input class="input" id="pf-phone" name="phone" type="tel" required autocomplete="tel"></div>
+          <div class="field field--full"><label for="pf-address">Delivery address</label><textarea class="textarea" id="pf-address" name="address" style="min-height:88px" placeholder="House / shop no., street, landmark" autocomplete="street-address"></textarea></div>
+          <div class="field"><label for="pf-area">Area</label><select class="select" id="pf-area" name="area"></select></div>
+          <div class="field"><label for="pf-email">Email</label><input class="input" id="pf-email" disabled></div>
+        </div>
+        <div class="form-actions"><button class="btn btn--primary" type="submit">Save changes</button></div></form>
+    </div>
+    <div id="pane-security" role="tabpanel" hidden>
+      <form class="form-card narrow" id="pass-form" novalidate><h2 class="form-title">Change password</h2>
+        <div class="fields" style="grid-template-columns:1fr">
+          <div class="field"><label for="pw-new">New password *</label><input class="input" id="pw-new" name="password" type="password" required minlength="6" autocomplete="new-password"></div>
+          <div class="field"><label for="pw-new2">Confirm new password *</label><input class="input" id="pw-new2" name="password2" type="password" required minlength="6" autocomplete="new-password"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn--primary" type="submit">Update password</button></div></form>
     </div>
   </div></div></section></main>
 <footer class="site-footer">

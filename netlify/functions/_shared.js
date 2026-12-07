@@ -11,9 +11,11 @@ const json = (statusCode, body) => ({ statusCode, headers: { "Content-Type": "ap
 async function sb(path, { method = "GET", body, headers = {} } = {}) {
   const url = `${env("SUPABASE_URL").replace(/\/$/, "")}/rest/v1/${path}`;
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  // Legacy JWT keys (eyJ...) go in both headers; new "sb_secret_..." keys must only be sent as `apikey`.
+  const auth = key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` };
   const res = await fetch(url, {
     method,
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=representation", ...headers },
+    headers: { apikey: key, ...auth, "Content-Type": "application/json", Prefer: "return=representation", ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();

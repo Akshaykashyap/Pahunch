@@ -38,25 +38,29 @@
       <a class="brand" href="index.html"><span class="brand__name">PAHUNCH</span></a>
       <button class="menu-toggle" type="button" data-menu-toggle data-menu-close aria-label="Close menu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     </div>
-    <nav aria-label="Mobile"><ul><li><a href="index.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li><li><a href="contact.html">Contact</a></li><li><a href="account.html">My account &amp; orders</a></li></ul></nav>
+    <nav aria-label="Mobile"><ul><li><a href="index.html">Home</a></li><li><a href="services.html">Services</a></li><li><a href="index.html#how-it-works">How It Works</a></li><li><a href="about.html">About Us</a></li><li><a href="partner-with-us.html">Partner With Us</a></li><li><a href="delivery-partner.html">Delivery Partner Registration</a></li><li><a href="contact.html">Contact</a></li><li><a href="account.html">My dashboard</a></li></ul></nav>
     <button class="btn btn--primary" type="button" data-modal-open="launch">Download App</button>
     <span class="brand__tag">Har Delivery, Aap Tak.</span>
   </div>
 </div>
 <main id="main"><section class="section section--bg"><div class="container auth-wrap">
   <div class="form-card">
-    <div class="tabs" role="tablist" aria-label="Log in or sign up"><button type="button" role="tab" data-auth-tab="login">Log in</button><button type="button" role="tab" data-auth-tab="signup">Sign up</button></div>
+    <div class="tabs" id="auth-tabs" role="tablist" aria-label="Log in or sign up"><button type="button" role="tab" data-auth-tab="login">Log in</button><button type="button" role="tab" data-auth-tab="signup">Sign up</button></div>
     <h1 class="form-title" id="auth-title" style="margin-top:24px"></h1><p class="muted" id="auth-sub"></p>
     <p class="alert alert--warn" id="auth-error" hidden role="alert"></p>
+    <p class="alert alert--ok" id="auth-info" hidden role="status"></p>
     <form id="auth-form" novalidate>
       <div class="fields" style="grid-template-columns:1fr">
-        <div class="field signup-only"><label for="au-name">Full name *</label><input class="input" id="au-name" name="full_name" autocomplete="name"></div>
-        <div class="field"><label for="au-email">Email *</label><input class="input" id="au-email" name="email" type="email" required autocomplete="email"></div>
-        <div class="field signup-only"><label for="au-phone">Mobile number *</label><input class="input" id="au-phone" name="phone" type="tel" placeholder="+91  Phone number" autocomplete="tel"></div>
-        <div class="field"><label for="au-pass">Password *</label><input class="input" id="au-pass" name="password" type="password" required minlength="6"></div>
+        <div class="field" data-modes="signup"><label for="au-name">Full name *</label><input class="input" id="au-name" name="full_name" data-req autocomplete="name"></div>
+        <div class="field" data-modes="login signup forgot"><label for="au-email">Email *</label><input class="input" id="au-email" name="email" type="email" data-req autocomplete="email"></div>
+        <div class="field" data-modes="signup"><label for="au-phone">Mobile number *</label><input class="input" id="au-phone" name="phone" type="tel" placeholder="+91  Phone number" data-req autocomplete="tel"></div>
+        <div class="field" data-modes="login signup reset"><label for="au-pass" id="au-pass-label">Password *</label><input class="input" id="au-pass" name="password" type="password" data-req minlength="6"></div>
       </div>
+      <p data-modes="login" style="margin-top:10px"><button class="link-arrow" type="button" id="forgot-link" style="background:none;border:0;cursor:pointer;padding:0">Forgot password?</button></p>
       <div class="form-actions"><button class="btn btn--primary btn--block" id="auth-submit" type="submit">Log in</button></div>
     </form>
+    <p id="resend-wrap" hidden style="margin-top:14px"><button class="link-arrow" type="button" id="resend-btn" style="background:none;border:0;cursor:pointer;padding:0">Resend confirmation email</button></p>
+    <p data-modes="forgot reset" style="margin-top:14px"><button class="link-arrow" type="button" id="back-login" style="background:none;border:0;cursor:pointer;padding:0">← Back to log in</button></p>
     <p class="note" id="demo-hint" hidden style="margin-top:16px"><strong>Demo accounts:</strong> admin@pahunch.demo / admin123 (admin) · rider@pahunch.demo / rider123 (rider). Or sign up with any email.</p>
   </div>
 </div></section></main>

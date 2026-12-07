@@ -16,7 +16,7 @@
     session = s; var f = $("#co-form");
     f.elements.customer_name.value = (s.profile && s.profile.full_name) || ""; f.elements.phone.value = (s.profile && s.profile.phone) || "";
     f.elements.area.innerHTML = '<option value="">Select your area</option>' + AREAS.map(function (a) { return "<option>" + esc(a) + "</option>"; }).join("");
-    var c = cart.get(); if (c.shop && AREAS.indexOf(c.shop.area) >= 0) f.elements.area.value = c.shop.area; f.elements.area.classList.toggle("has-value", !!f.elements.area.value);
+    var c = cart.get(); var pr = s.profile || {}; if (pr.address) f.elements.address.value = pr.address; if (pr.area && AREAS.indexOf(pr.area) >= 0) f.elements.area.value = pr.area; else if (c.shop && AREAS.indexOf(c.shop.area) >= 0) f.elements.area.value = c.shop.area; f.elements.area.classList.toggle("has-value", !!f.elements.area.value);
     f.elements.area.addEventListener("change", function () { f.elements.area.classList.toggle("has-value", !!f.elements.area.value); });
     $("#co-loading").hidden = true; show();
     document.addEventListener("click", function (e) {

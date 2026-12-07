@@ -90,7 +90,7 @@
     function me(d) { var id = localStorage.getItem(SES); return d.users.filter(function (u) { return u.id === id; })[0] || null; }
     function need(d) { var u = me(d); if (!u) throw new Error("Please log in."); return u; }
     function staff(d) { var u = need(d); if (u.role !== "admin") throw new Error("Not allowed."); return u; }
-    function pub(u) { return u ? { user: { id: u.id, email: u.email }, profile: { id: u.id, full_name: u.full_name, phone: u.phone, role: u.role } } : null; }
+    function pub(u) { return u ? { user: { id: u.id, email: u.email }, profile: { id: u.id, full_name: u.full_name, phone: u.phone, role: u.role, address: u.address || "", area: u.area || "", created_at: u.created_at || null } } : null; }
     function withShop(d, o) { var s = d.shops.filter(function (x) { return x.id === o.shop_id; })[0]; var c = clone(o); c.shop = s ? { id: s.id, name: s.name, phone: s.phone, address: s.address, area: s.area } : null; return c; }
     var delay = function (v) { return new Promise(function (r) { setTimeout(function () { r(v); }, 120); }); };
 
@@ -102,7 +102,7 @@
         var d = load(); var email = p.email.trim().toLowerCase();
         if (d.users.some(function (u) { return u.email === email; })) return Promise.reject(new Error("An account with this email already exists."));
         if (p.password.length < 6) return Promise.reject(new Error("Password must be at least 6 characters."));
-        var u = { id: uid(), email: email, password: p.password, full_name: p.name, phone: cleanPhone(p.phone), role: "customer" };
+        var u = { id: uid(), email: email, password: p.password, full_name: p.name, phone: cleanPhone(p.phone), role: "customer", created_at: new Date().toISOString() };
         d.users.push(u); save(d); localStorage.setItem(SES, u.id); return delay(pub(u));
       },
       signIn: function (email, password) {
@@ -110,7 +110,10 @@
         if (!u) return Promise.reject(new Error("Invalid email or password.")); localStorage.setItem(SES, u.id); return delay(pub(u));
       },
       signOut: function () { localStorage.removeItem(SES); return delay(); },
-      updateProfile: function (p) { var d = load(), u = need(d); u.full_name = p.full_name; u.phone = cleanPhone(p.phone); save(d); return delay(pub(u)); },
+      updateProfile: function (p) { var d = load(), u = need(d); u.full_name = p.full_name; u.phone = cleanPhone(p.phone); if (p.address !== undefined) { u.address = p.address; u.area = p.area; } save(d); return delay(pub(u)); },
+      updatePassword: function (pw) { var d = load(), u = need(d); if (String(pw).length < 6) throw new Error("Use at least 6 characters."); u.password = pw; save(d); return delay(); },
+      resendConfirmation: function () { return Promise.reject(new Error("Not needed in demo mode.")); },
+      resetPassword: function () { return Promise.reject(new Error("Password reset works on the live site (after Supabase is connected).")); },
       listShops: function (cat) { var d = load(); return delay(d.shops.filter(function (s) { return s.is_active && (!cat || cat === "all" || s.category === cat); }).map(clone)); },
       getShop: function (id) {
         var d = load(); var s = d.shops.filter(function (x) { return x.id === id && x.is_active; })[0]; if (!s) return Promise.reject(new Error("Shop not found."));
@@ -218,15 +221,44 @@
   var Live = (function () {
     var sb = null;
     function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { rej(new Error("Could not load " + src)); }; document.head.appendChild(s); }); }
-    function ok(r) { if (r.error) throw new Error(r.error.message || "Something went wrong."); return r.data; }
-    async function profile(uid) { return ok(await sb.from("profiles").select("id, full_name, phone, role").eq("id", uid).maybeSingle()); }
-    var ORDER_SEL = "*, shop:shops(id, name, phone, address, area), items:order_items(id, name, price, qty)";
+    function ok(r) {
+      if (r.error) {
+        var m = r.error.message || "Something went wrong.", c = r.error.code || "";
+        if (c === "PGRST205" || c === "42P01" || /schema cache|does not exist/i.test(m)) m = "The database tables are missing or outdated. Run supabase/schema.sql (and update-001) in the Supabase SQL Editor. Open /diagnose.html for details.";
+        var e = new Error(m); e.code = c; throw e;
+      }
+      return r.data;
+    }
+    function decodeJwt(t) { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) { return null; } }
+    function cleanConfig() {
+      var url = String(cfg.SUPABASE_URL || "").trim(), key = String(cfg.SUPABASE_ANON_KEY || "").trim().replace(/^["']|["']$/g, "");
+      var u; try { u = new URL(url); } catch (e) { throw new Error("SUPABASE_URL in assets/js/config.js is not a valid link. It must look like https://xxxxxxxx.supabase.co \u2014 open /diagnose.html."); }
+      if (/(^|\.)supabase\.com$/.test(u.hostname)) throw new Error("SUPABASE_URL is the dashboard link. Use the Project URL from Project Settings \u2192 API (https://xxxxxxxx.supabase.co).");
+      var jwt = key.indexOf("eyJ") === 0 ? decodeJwt(key) : null;
+      if (key.indexOf("sb_secret_") === 0 || (jwt && jwt.role === "service_role")) throw new Error("The SECRET (service_role) key was pasted in config.js. Remove it now and use the anon / publishable key. Never expose the secret key in the browser.");
+      if (!key) throw new Error("SUPABASE_ANON_KEY is empty in assets/js/config.js.");
+      return { url: u.origin, key: key };
+    }
+    function authMsg(e) {
+      var m = (e && e.message) || "";
+      if (/invalid login credentials/i.test(m)) return "Email or password is incorrect. If you haven\u2019t created an account on this live site yet, tap Sign up. Forgot your password? Use \u201cForgot password?\u201d.";
+      if (/already registered|already been registered|user_already_exists/i.test(m)) return "An account with this email already exists. Please log in instead.";
+      if (/rate limit|too many/i.test(m)) return "Too many attempts. Please wait a few minutes and try again.";
+      return m || "Something went wrong.";
+    }
+    async function profile(uid) {
+      var r = await sb.from("profiles").select("id, full_name, phone, role, address, area, created_at").eq("id", uid).maybeSingle();
+      if (r.error && (r.error.code === "42703" || /address|area/i.test(r.error.message || ""))) r = await sb.from("profiles").select("id, full_name, phone, role, created_at").eq("id", uid).maybeSingle();
+      return ok(r);
+    }
+    var ORDER_SEL = "*, shop:shops(id, name, phone, address, area), items:order_items(id, item_id, name, price, qty)";
     return {
       mode: "live",
       ready: async function () {
         if (sb) return;
+        var c = cleanConfig();
         await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js");
-        sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+        sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       },
       session: async function () {
         var s = (await sb.auth.getSession()).data.session; if (!s) return null;
@@ -234,13 +266,27 @@
       },
       signUp: async function (p) {
         var r = await sb.auth.signUp({ email: p.email.trim(), password: p.password, options: { data: { full_name: p.name, phone: cleanPhone(p.phone) } } });
-        if (r.error) throw new Error(r.error.message);
-        if (!r.data.session) throw new Error("Account created. Please check your email to confirm your address, then log in.");
+        if (r.error) throw new Error(authMsg(r.error));
+        if (r.data.user && r.data.user.identities && !r.data.user.identities.length) throw new Error("An account with this email already exists. Please log in instead.");
+        if (!r.data.session) { var inf = new Error("Account created! We sent a confirmation link to " + p.email.trim() + ". Open it (check spam too), then log in."); inf.info = true; throw inf; }
         return Live.session();
       },
-      signIn: async function (email, password) { var r = await sb.auth.signInWithPassword({ email: email.trim(), password: password }); if (r.error) throw new Error(r.error.message === "Invalid login credentials" ? "Invalid email or password." : r.error.message); return Live.session(); },
+      signIn: async function (email, password) {
+        var r = await sb.auth.signInWithPassword({ email: email.trim(), password: password });
+        if (r.error) { var e = new Error(/not confirmed/i.test(r.error.message) ? "Please confirm your email first \u2014 open the link we sent you (check spam too)." : authMsg(r.error)); e.needsConfirm = /not confirmed/i.test(r.error.message); throw e; }
+        return Live.session();
+      },
+      resendConfirmation: async function (email) { var r = await sb.auth.resend({ type: "signup", email: email.trim() }); if (r.error) throw new Error(authMsg(r.error)); },
+      resetPassword: async function (email) { var base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/, ""); var r = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: base + "auth.html?mode=reset" }); if (r.error) throw new Error(authMsg(r.error)); },
+      updatePassword: async function (pw) { if (String(pw).length < 6) throw new Error("Use at least 6 characters."); var r = await sb.auth.updateUser({ password: pw }); if (r.error) throw new Error(authMsg(r.error)); },
       signOut: async function () { await sb.auth.signOut(); },
-      updateProfile: async function (p) { var s = await Live.session(); ok(await sb.from("profiles").update({ full_name: p.full_name, phone: cleanPhone(p.phone) }).eq("id", s.user.id)); return Live.session(); },
+      updateProfile: async function (p) {
+        var s = await Live.session(), row = { full_name: p.full_name, phone: cleanPhone(p.phone) };
+        if (p.address !== undefined) { row.address = p.address || null; row.area = p.area || null; }
+        var r = await sb.from("profiles").update(row).eq("id", s.user.id);
+        if (r.error && row.address !== undefined && (r.error.code === "42703" || /address|area/i.test(r.error.message || ""))) { delete row.address; delete row.area; r = await sb.from("profiles").update(row).eq("id", s.user.id); if (!r.error) { var w = new Error("Name and phone saved. To save your address too, run supabase/update-001-profile-address.sql in Supabase."); w.info = true; throw w; } }
+        ok(r); return Live.session();
+      },
       listShops: async function (cat) { var q = sb.from("shops").select("*").eq("is_active", true).order("name"); if (cat && cat !== "all") q = q.eq("category", cat); return ok(await q); },
       getShop: async function (id) {
         var s = ok(await sb.from("shops").select("*").eq("id", id).eq("is_active", true).maybeSingle()); if (!s) throw new Error("Shop not found.");
@@ -305,10 +351,16 @@
     };
   })();
 
+  function friendly(e) {
+    var m = (e && e.message) || "";
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) { var n = new Error("Can\u2019t reach the database. Check your internet connection. If this keeps happening, the SUPABASE_URL in assets/js/config.js may be wrong \u2014 open /diagnose.html."); n.network = true; return n; }
+    if (/^Could not load https?:/i.test(m)) { var n2 = new Error("Could not load a required script (blocked or offline). Please check your connection and refresh."); return n2; }
+    return e;
+  }
   var API = LIVE ? Live : Demo;
   // wrap sync throws from demo adapter into rejected promises
   Object.keys(API).forEach(function (k) {
-    if (typeof API[k] === "function" && k !== "ready" && k !== "resetDemo") { var f = API[k]; API[k] = function () { try { return Promise.resolve(f.apply(API, arguments)); } catch (e) { return Promise.reject(e); } }; }
+    if (typeof API[k] === "function" && k !== "resetDemo") { var f = API[k]; API[k] = function () { try { return Promise.resolve(f.apply(API, arguments)).catch(function (e) { throw friendly(e); }); } catch (e) { return Promise.reject(friendly(e)); } }; }
   });
 
   /* ---------------- session helpers ---------------- */
@@ -344,8 +396,26 @@
   function isAppPage() { return true; }
 
   document.addEventListener("input", function (e) { var el = e.target; if (el.closest && el.closest(".field.is-invalid") && String(el.value || "").trim()) setError(el, ""); });
+  function quickUser() {
+    try {
+      if (LIVE) {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) { var v = JSON.parse(localStorage.getItem(k)), u = v && (v.user || (v.currentSession && v.currentSession.user)); if (u) return { name: (u.user_metadata && u.user_metadata.full_name) || u.email || "Account", email: u.email }; }
+        }
+      } else {
+        var d = JSON.parse(localStorage.getItem("pah_demo_db_v1")), id = localStorage.getItem("pah_demo_session");
+        var du = d && d.users.filter(function (x) { return x.id === id; })[0]; if (du) return { name: du.full_name || du.email, email: du.email };
+      }
+    } catch (e) {}
+    return null;
+  }
+  function headerAuth() {
+    var u = quickUser(); if (!u) return;
+    $$('a.icon-btn[aria-label="My account"]').forEach(function (a) { a.classList.add("has-user"); a.setAttribute("aria-label", "My dashboard (" + u.name + ")"); a.title = u.name; a.innerHTML = '<span class="avatar avatar--sm" aria-hidden="true">' + esc((u.name || "?").trim().charAt(0).toUpperCase()) + "</span>"; });
+    $$('#mobile-menu a[href="account.html"]').forEach(function (a) { a.textContent = "My dashboard"; });
+  }
   document.addEventListener("DOMContentLoaded", function () {
-    Cart.badge(); demoBanner();
+    Cart.badge(); headerAuth(); demoBanner();
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-logout]"); if (b) { e.preventDefault(); API.ready().then(function () { return API.signOut(); }).then(function () { Cart.badge(); location.href = "index.html"; }); } });
   });
 
