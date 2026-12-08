@@ -38,10 +38,15 @@
     await fnCheck();
   }
   async function fnCheck() {
-    try { var r = await fetch("/.netlify/functions/razorpay-order", { method: "GET" }); var t = await r.text();
-      if (r.status === 405 && /Method not allowed/i.test(t)) add("ok", "Payment functions are deployed", "Netlify Functions respond. Online payment also needs the Razorpay environment variables.");
-      else if (r.status === 404) add("warn", "Payment functions not found", "Online payments need the site to be deployed from GitHub with the <code>netlify/functions</code> folder (drag-and-drop deploys don\u2019t run functions). Cash on delivery works without them.");
-      else add("warn", "Payment function answered " + r.status, "Unexpected \u2014 check the Netlify function logs.");
+    try {
+      var r = await fetch("/.netlify/functions/razorpay-order?check=1"), t = await r.text(), j = null; try { j = JSON.parse(t); } catch (e) {}
+      if (r.status === 404) add("warn", "Payment functions not found", "Online payments need the site to be deployed from GitHub with the <code>netlify/functions</code> folder (drag-and-drop deploys don\u2019t run functions). Cash on delivery works without them.");
+      else if (j && j.env) {
+        var miss = Object.keys(j.env).filter(function (k) { return !j.env[k]; });
+        add("ok", "Payment functions are deployed", "Netlify Functions respond.");
+        add(miss.length ? "bad" : "ok", miss.length ? "Missing Netlify variables" : "All 5 Netlify variables are set", miss.length ? "Add: <code>" + miss.join("</code>, <code>") + "</code> in Netlify \u2192 Project configuration \u2192 Environment variables, then redeploy." : "");
+        if (j.razorpay) add(j.razorpay.ok ? "ok" : "bad", j.razorpay.ok ? "Razorpay accepts your keys (" + j.razorpay.mode + " mode)" : "Razorpay rejected the request (" + j.razorpay.status + ")", j.razorpay.ok ? "Online payments should work." : (j.razorpay.message || ""));
+      } else add("ok", "Payment functions are deployed", "Netlify Functions respond (redeploy with the latest files to see the Razorpay key check).");
     } catch (e) { add("warn", "Could not check payment functions", "Open this page on your Netlify site (not from a local file)."); }
     add("ok", "Done", "Fix any \u274c above, redeploy, and refresh this page.");
   }

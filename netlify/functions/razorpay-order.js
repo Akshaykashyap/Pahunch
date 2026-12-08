@@ -2,7 +2,27 @@
 // Creates a Razorpay order for an existing PAHUNCH order that the caller owns.
 const { env, json, sb, userFromRequest, isUuid } = require("./_shared");
 
+function friendlyRazorpay(desc) {
+  if (/access denied/i.test(desc)) return "Razorpay blocked this request: an IP whitelist is set on your Razorpay account. In Razorpay go to Account & Settings \u2192 API keys and remove the whitelisted IPs (Test and Live).";
+  if (/api key provided is invalid|authentication failed/i.test(desc)) return "The Razorpay keys saved in Netlify are wrong, or belong to the other mode. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.";
+  return desc || "Could not start the payment.";
+}
+
 exports.handler = async (event) => {
+  // Setup check used by /diagnose.html: reports which variables exist (never their values) and whether Razorpay accepts the keys.
+  if (event.httpMethod === "GET" && event.queryStringParameters && event.queryStringParameters.check) {
+    const has = (k) => !!process.env[k];
+    const out = { env: { SUPABASE_URL: has("SUPABASE_URL"), SUPABASE_SERVICE_ROLE_KEY: has("SUPABASE_SERVICE_ROLE_KEY"), RAZORPAY_KEY_ID: has("RAZORPAY_KEY_ID"), RAZORPAY_KEY_SECRET: has("RAZORPAY_KEY_SECRET"), RAZORPAY_WEBHOOK_SECRET: has("RAZORPAY_WEBHOOK_SECRET") }, razorpay: null };
+    if (out.env.RAZORPAY_KEY_ID && out.env.RAZORPAY_KEY_SECRET) {
+      const id = process.env.RAZORPAY_KEY_ID;
+      try {
+        const r = await fetch("https://api.razorpay.com/v1/orders?count=1", { headers: { Authorization: "Basic " + Buffer.from(`${id}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64") } });
+        const b = await r.json().catch(() => ({}));
+        out.razorpay = { ok: r.ok, status: r.status, mode: id.startsWith("rzp_test_") ? "test" : id.startsWith("rzp_live_") ? "live" : "unknown", message: r.ok ? null : friendlyRazorpay(b.error && b.error.description) };
+      } catch (e) { out.razorpay = { ok: false, status: 0, mode: "unknown", message: "Could not reach Razorpay from Netlify." }; }
+    }
+    return json(200, out);
+  }
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
   try {
     const user = await userFromRequest(event);
@@ -24,7 +44,7 @@ exports.handler = async (event) => {
       body: JSON.stringify({ amount: order.total * 100, currency: "INR", receipt: `PAH${order.order_no}`, notes: { order_id: order.id, order_no: String(order.order_no) } }),
     });
     const rz = await res.json();
-    if (!res.ok) return json(502, { error: rz.error?.description || "Could not start the payment." });
+    if (!res.ok) return json(502, { error: friendlyRazorpay(rz.error && rz.error.description) });
 
     await sb(`orders?id=eq.${order.id}`, { method: "PATCH", body: { razorpay_order_id: rz.id } });
     return json(200, { key_id: keyId, razorpay_order_id: rz.id, amount: rz.amount, currency: rz.currency, order_no: order.order_no });
