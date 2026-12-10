@@ -28,6 +28,7 @@
         add(h.place_order ? "ok" : "bad", "Ordering functions installed", h.place_order ? "" : "Run <code>supabase/schema.sql</code> in the SQL Editor.");
         add(h.active_shops > 0 ? "ok" : "warn", "Shops in database", h.active_shops > 0 ? h.active_shops + " active shop(s)." : "No shops yet \u2014 run <code>supabase/seed.sql</code> for samples, or add shops in the admin panel.");
         add(h.leads ? "ok" : "bad", "Website-forms table exists", h.leads ? "" : "Run the latest <code>supabase/schema.sql</code>.");
+        add(h.rider_info ? "ok" : "warn", "Order workflow update installed", h.rider_info ? "" : "Run <code>supabase/update-002-order-workflow.sql</code> in the SQL Editor (shows the rider\u2019s name and phone on the customer\u2019s order page).");
         add(h.profile_address ? "ok" : "bad", "Profile address column exists", h.profile_address ? "" : "Run <code>supabase/update-001-profile-address.sql</code> in the SQL Editor (needed to save the address on the dashboard).");
       } else {
         var sr = await fetch(u.origin + "/rest/v1/shops?select=id&limit=1", { headers: H });

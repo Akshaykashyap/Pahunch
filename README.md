@@ -32,6 +32,15 @@ Netlify "drag & drop" does **not** run functions. Use GitHub + Netlify (free):
 
 > Never put the service_role key or Razorpay secret in `config.js` or any browser file.
 
+## Order workflow (who does what)
+Order status is **not automatic** — a person moves it forward from `/admin.html`:
+1. Customer places order → **Order placed**
+2. Shop owner (or admin) taps **Accept order** → **Accepted** → **Start preparing** → **Ready — out for delivery**
+3. Admin assigns a rider (dropdown on the order). The customer then sees the rider's name and a Call button.
+4. Rider (or admin) taps **Picked up — start delivery** → **Mark as delivered**. Cash-on-delivery orders become *paid* automatically.
+Shops can also **Reject** an order with a reason. The page refreshes every 10 seconds; turn on **Sound alerts** to hear new orders (keep the tab open).
+Run `supabase/update-002-order-workflow.sql` once if you installed earlier.
+
 ## Roles
 `customer` (default) · `shop_owner` (their shop, menu, orders) · `rider` (assigned deliveries) · `admin` (everything).
 

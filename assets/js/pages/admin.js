@@ -7,32 +7,61 @@
   var fail = function (e) { P.toast(e.message || "Something went wrong.", "error"); };
   var chip = function (s) { return '<span class="chip chip--' + (s === "cancelled" ? "closed" : s === "delivered" ? "open" : "info") + '">' + esc(P.STATUS[s] || P.REQ_STATUS[s] || s) + "</span>"; };
 
-  /* ---------- Orders ---------- */
-  var oFilter = "active", orders = [];
+  /* ---------- Orders (one-tap workflow) ---------- */
+  var oTab = null, orders = [], known = null, soundOn = false, audioCtx = null, baseTitle = document.title;
+  var GROUPS = { new: ["placed"], progress: ["accepted", "preparing", "out_for_delivery"], done: ["delivered"], cancelled: ["cancelled"] };
+  var OTABS = { rider: [["progress", "To deliver"], ["done", "Delivered"]], other: [["new", "New"], ["progress", "In progress"], ["done", "Delivered"], ["cancelled", "Cancelled"], ["all", "All"]] };
+  var ago = function (iso) { var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+  var digits10 = function (p) { return String(p || "").replace(/\D/g, "").slice(-10); };
+  function nextAction(o) {
+    if (role === "rider") { if (["accepted", "preparing"].indexOf(o.status) >= 0) return { label: "Picked up \u2014 start delivery", status: "out_for_delivery" }; if (o.status === "out_for_delivery") return { label: "Mark as delivered", status: "delivered" }; return null; }
+    return ({ placed: { label: "Accept order", status: "accepted" }, accepted: { label: "Start preparing", status: "preparing" }, preparing: { label: "Ready \u2014 out for delivery", status: "out_for_delivery" }, out_for_delivery: { label: "Mark as delivered", status: "delivered" } })[o.status] || null;
+  }
   function orderRow(o) {
-    var allowed = role === "rider" ? NEXT_RIDER : NEXT_OWNER, st = allowed.indexOf(o.status) < 0 && role !== "admin" ? [o.status].concat(allowed) : (role === "admin" ? NEXT_OWNER : allowed);
-    var paySel = role === "admin" ? '<label class="sr-only" for="p-' + esc(o.id) + '">Payment</label><select class="select select--sm has-value" id="p-' + esc(o.id) + '" data-pay="' + esc(o.id) + '">' + ["pending", "paid", "failed", "refunded"].map(function (x) { return opt(x, "Payment: " + x, x === o.payment_status); }).join("") + "</select>" : "";
-    var riderSel = role === "admin" ? '<label class="sr-only" for="r-' + esc(o.id) + '">Rider</label><select class="select select--sm" id="r-' + esc(o.id) + '" data-rider="' + esc(o.id) + '">' + opt("", "Assign rider", !o.rider_id) + riders.map(function (r) { return opt(r.id, r.full_name || r.id, r.id === o.rider_id); }).join("") + "</select>" : "";
-    var locked = (role === "rider" && ["out_for_delivery", "placed", "accepted", "preparing"].indexOf(o.status) < 0 && o.status !== "out_for_delivery") || o.status === "cancelled";
-    return '<li class="adm-card"><div class="adm-card__top"><div><strong>#' + o.order_no + "</strong> \u00b7 " + esc(o.shop ? o.shop.name : "") + '<br><span class="muted">' + P.fmtDate(o.created_at) + " \u00b7 " + esc(o.customer_name) + ' \u00b7 <a href="tel:+91' + esc(o.phone) + '">' + esc(o.phone) + '</a></span></div><div class="adm-card__right"><strong>' + P.rupee(o.total) + '</strong><span class="chip chip--' + (o.payment_status === "paid" ? "open" : o.payment_status === "failed" ? "closed" : "info") + '">' + (o.payment_method === "cod" ? "COD" : "Online \u00b7 " + esc(o.payment_status)) + "</span></div></div>" +
-      '<details><summary>Items &amp; address</summary><ul class="cart-lines">' + (o.items || []).map(function (l) { return "<li><div><strong>" + esc(l.name) + '</strong><span class="muted">' + P.rupee(l.price) + " \u00d7 " + l.qty + "</span></div><span class=\"cart-lines__amt\">" + P.rupee(l.price * l.qty) + "</span></li>"; }).join("") + "</ul><p>" + esc(o.address) + (o.area ? ", " + esc(o.area) : "") + "</p>" + (o.notes ? '<p class="note">Note: ' + esc(o.notes) + "</p>" : "") + "</details>" +
-      '<div class="adm-card__ctl">' + (o.status === "cancelled" ? chip("cancelled") : '<label class="sr-only" for="s-' + esc(o.id) + '">Status</label><select class="select select--sm has-value" id="s-' + esc(o.id) + '" data-status="' + esc(o.id) + '"' + (locked ? " disabled" : "") + ">" + st.map(function (s) { return opt(s, P.STATUS[s], s === o.status); }).join("") + "</select>") + riderSel + paySel + "</div></li>";
+    var act = nextAction(o), open = ["delivered", "cancelled"].indexOf(o.status) < 0, c = digits10(o.phone);
+    var online = o.payment_method === "online", unpaid = online && o.payment_status !== "paid";
+    var items = (o.items || []).map(function (l) { return "<li><span>" + l.qty + " \u00d7 " + esc(l.name) + "</span><span>" + P.rupee(l.price * l.qty) + "</span></li>"; }).join("");
+    var maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([o.address, o.area, "Dharamshala"].filter(Boolean).join(", "));
+    var wa = "https://wa.me/91" + c + "?text=" + encodeURIComponent("Hi " + o.customer_name + ", this is PAHUNCH regarding your order #" + o.order_no + ".");
+    var riderSel = role === "admin" && open ? '<label class="sr-only" for="r-' + esc(o.id) + '">Rider</label><select class="select select--sm" id="r-' + esc(o.id) + '" data-rider="' + esc(o.id) + '">' + opt("", "Assign rider\u2026", !o.rider_id) + riders.map(function (r) { return opt(r.id, r.full_name || r.id, r.id === o.rider_id); }).join("") + "</select>" : "";
+    var allowed = role === "rider" ? ["out_for_delivery", "delivered"] : NEXT_OWNER;
+    var more = role === "rider" ? "" : '<details class="ord__more"><summary>More options</summary><div class="adm-card__ctl"><label class="sr-only" for="s-' + esc(o.id) + '">Change status</label><select class="select select--sm has-value" id="s-' + esc(o.id) + '" data-status="' + esc(o.id) + '">' + allowed.map(function (s) { return opt(s, P.STATUS[s], s === o.status); }).join("") + "</select>" + (role === "admin" ? '<label class="sr-only" for="p-' + esc(o.id) + '">Payment</label><select class="select select--sm has-value" id="p-' + esc(o.id) + '" data-pay="' + esc(o.id) + '">' + ["pending", "paid", "failed", "refunded"].map(function (x) { return opt(x, "Payment: " + x, x === o.payment_status); }).join("") + "</select>" : "") + "</div></details>";
+    return '<li class="adm-card ord ord--' + esc(o.status) + '" data-order="' + esc(o.id) + '"><div class="ord__head"><div><strong>#' + o.order_no + "</strong> " + chip(o.status) + ' <span class="muted">' + ago(o.created_at) + '</span></div><div class="adm-card__right"><strong>' + P.rupee(o.total) + '</strong><span class="chip chip--' + (o.payment_status === "paid" ? "open" : o.payment_status === "failed" ? "closed" : "info") + '">' + (online ? "Online \u00b7 " + esc(o.payment_status) : "Cash on delivery") + "</span></div></div>" +
+      '<p class="ord__shop">' + esc(o.shop ? o.shop.name : "") + '</p><ul class="ord__items">' + items + '<li class="ord__fee"><span>Delivery fee</span><span>' + (o.delivery_fee ? P.rupee(o.delivery_fee) : "Free") + "</span></li></ul>" +
+      '<p class="ord__cust"><strong>' + esc(o.customer_name) + '</strong> \u00b7 <a href="tel:+91' + c + '">' + esc(c) + '</a> \u00b7 <a href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a></p>' +
+      '<p class="ord__addr">' + P.icon("pin") + "<span>" + esc(o.address) + (o.area ? ", " + esc(o.area) : "") + ' \u00b7 <a href="' + maps + '" target="_blank" rel="noopener">Open in Maps</a></span></p>' +
+      (o.notes ? '<p class="ord__note">\u201c' + esc(o.notes) + "\u201d</p>" : "") + (unpaid && open ? '<p class="note note--warn">Online payment not received yet \u2014 check before preparing.</p>' : "") +
+      (o.rider_name || o.rider_id ? '<p class="note">Rider: <strong>' + esc(o.rider_name || "assigned") + "</strong></p>" : (role === "admin" && ["preparing", "out_for_delivery"].indexOf(o.status) >= 0 ? '<p class="note note--warn">No rider assigned yet.</p>' : "")) +
+      '<div class="ord__actions">' + (act ? '<button class="btn btn--primary" type="button" data-next="' + esc(o.id) + '" data-to="' + act.status + '">' + act.label + "</button>" : "") + (o.status === "placed" && role !== "rider" ? '<button class="btn btn--secondary" type="button" data-reject="' + esc(o.id) + '">Reject</button>' : "") + riderSel + "</div>" + more + "</li>";
   }
+  function counts() { var c = { all: orders.length }; Object.keys(GROUPS).forEach(function (g) { c[g] = orders.filter(function (o) { return GROUPS[g].indexOf(o.status) >= 0; }).length; }); return c; }
+  function renderTabs() { var c = counts(), list = role === "rider" ? OTABS.rider : OTABS.other; $("#o-tabs").innerHTML = list.map(function (t) { return '<button type="button" role="tab" data-otab="' + t[0] + '" class="' + (t[0] === oTab ? "is-active" : "") + '" aria-selected="' + (t[0] === oTab) + '">' + t[1] + ' <span class="count' + (t[0] === "new" && c.new ? " count--hot" : "") + '">' + (c[t[0]] || 0) + "</span></button>"; }).join(""); }
   function renderOrders() {
-    var list = orders.filter(function (o) { return oFilter === "all" || (oFilter === "active" ? ["delivered", "cancelled"].indexOf(o.status) < 0 : o.status === oFilter); });
-    $("#o-list").innerHTML = list.length ? list.map(orderRow).join("") : '<li class="empty">No orders here yet.</li>';
+    renderTabs();
+    var list = orders.filter(function (o) { return oTab === "all" || (GROUPS[oTab] || []).indexOf(o.status) >= 0; });
+    if (oTab === "progress" || oTab === "new") list = list.slice().sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
+    $("#o-list").innerHTML = list.length ? list.map(orderRow).join("") : '<li class="empty">' + (oTab === "new" ? "No new orders right now. This page checks every 10 seconds." : "Nothing here.") + "</li>";
   }
+  function beep() {
+    try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); var t = audioCtx.currentTime;[0, 0.22].forEach(function (d, k) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = k ? 1046 : 784; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.35, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2); o.connect(g); g.connect(audioCtx.destination); o.start(t + d); o.stop(t + d + 0.22); }); } catch (e) {}
+  }
+  function updateTitle() { var n = orders.filter(function (o) { return o.status === "placed"; }).length; document.title = (n ? "(" + n + ") New order" + (n > 1 ? "s" : "") + " \u2014 " : "") + baseTitle; }
   function loadOrders(quiet) {
     return Promise.all([P.api.adminOrders(), role === "admin" ? P.api.riders() : Promise.resolve([])]).then(function (r) {
-      orders = r[0]; riders = r[1]; var n = orders.length;
-      if (lastCount !== null && n > lastCount) P.toast("New order received!");
-      lastCount = n; if (tab === "orders" && !(quiet && document.activeElement && /SELECT|DETAILS|SUMMARY/.test(document.activeElement.tagName))) renderOrders();
+      orders = r[0]; riders = r[1];
+      var fresh = known ? orders.filter(function (o) { return known.indexOf(o.id) < 0 && o.status === "placed"; }) : [];
+      known = orders.map(function (o) { return o.id; });
+      if (fresh.length) { P.toast(fresh.length + " new order" + (fresh.length > 1 ? "s" : "") + " received!"); if (soundOn) beep(); }
+      updateTitle();
+      if (tab === "orders" && !(quiet && document.activeElement && /SELECT|SUMMARY|INPUT/.test(document.activeElement.tagName))) renderOrders();
     }).catch(function (e) { if (!quiet) fail(e); });
   }
   function ordersPane() {
-    pane().innerHTML = '<div class="adm-toolbar"><label class="sr-only" for="o-filter">Show</label><select class="select select--sm has-value" id="o-filter">' + [["active", "Active orders"], ["all", "All orders"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]].map(function (x) { return opt(x[0], x[1], x[0] === oFilter); }).join("") + '</select><button class="btn btn--secondary btn--sm" type="button" id="o-refresh">Refresh</button></div><ul class="adm-list" id="o-list"></ul>';
-    $("#o-filter").addEventListener("change", function (e) { oFilter = e.target.value; renderOrders(); }); $("#o-refresh").addEventListener("click", function () { loadOrders(); });
-    loadOrders().then(function () { renderOrders(); });
+    var first = role === "rider" ? "progress" : "new"; if (!oTab) oTab = first;
+    pane().innerHTML = '<div class="adm-toolbar"><button class="btn btn--secondary btn--sm" type="button" id="sound-btn">' + (soundOn ? "\uD83D\uDD14 Sound alerts: ON" : "\uD83D\uDD15 Sound alerts: OFF") + '</button><button class="btn btn--secondary btn--sm" type="button" id="o-refresh">Refresh</button><span class="note">Updates automatically every 10 seconds.</span></div><div class="tabs tabs--scroll" id="o-tabs" role="tablist" aria-label="Order status"></div><ul class="adm-list" id="o-list"></ul>';
+    $("#o-refresh").addEventListener("click", function () { loadOrders().then(renderOrders); });
+    $("#sound-btn").addEventListener("click", function () { soundOn = !soundOn; $("#sound-btn").textContent = soundOn ? "\uD83D\uDD14 Sound alerts: ON" : "\uD83D\uDD15 Sound alerts: OFF"; if (soundOn) beep(); });
+    loadOrders().then(function () { if (!orders.filter(function (o) { return GROUPS[oTab] && GROUPS[oTab].indexOf(o.status) >= 0; }).length && oTab === "new" && counts().progress) oTab = "progress"; renderOrders(); });
   }
 
   /* ---------- Overview (admin) ---------- */
@@ -128,6 +157,11 @@
   });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
+    var ot = b.getAttribute("data-otab"); if (ot) { oTab = ot; renderOrders(); return; }
+    var nx = b.getAttribute("data-next");
+    if (nx) { b.disabled = true; P.api.updateOrder(nx, { status: b.getAttribute("data-to") }).then(function () { P.toast("Order updated."); return loadOrders(); }).then(renderOrders).catch(function (er) { fail(er); b.disabled = false; }); return; }
+    var rj = b.getAttribute("data-reject");
+    if (rj) { var why = window.prompt("Reason for rejecting (the customer will see this):", "Sorry, some items are not available right now."); if (why === null) return; P.api.updateOrder(rj, { status: "cancelled", cancel_reason: why.trim() || "Rejected by the shop" }).then(function () { P.toast("Order rejected."); return loadOrders(); }).then(renderOrders).catch(fail); return; }
     if (b.id === "shop-new") openShopForm(); if (b.id === "shop-cancel") $("#shop-form-host").innerHTML = "";
     var id;
     if ((id = b.getAttribute("data-edit-shop"))) openShopForm(shops.filter(function (s) { return s.id === id; })[0]);
@@ -162,7 +196,7 @@
     tab = t; clearInterval(poll);
     P.$$("[data-tab]").forEach(function (b) { var on = b.getAttribute("data-tab") === t; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
     ({ overview: overviewPane, orders: ordersPane, leads: leadsPane, requests: requestsPane, shops: shopsPane, menu: menuPane, users: usersPane })[t]();
-    if (t === "orders") poll = setInterval(function () { if (!document.hidden) loadOrders(true); }, 15000);
+    if (t === "orders") poll = setInterval(function () { if (!document.hidden) loadOrders(true); }, 10000);
   }
   P.requireLogin().then(function (s) {
     me = s; role = (s.profile && s.profile.role) || "customer";

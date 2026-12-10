@@ -100,6 +100,8 @@ create table if not exists public.orders (
   area                 text,
   notes                text,
   cancel_reason        text,
+  rider_name           text,
+  rider_phone          text,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
@@ -258,6 +260,7 @@ begin
       raise exception 'Not allowed to change payment or price details.';
     end if;
     if new.rider_id is distinct from old.rider_id then raise exception 'Only admin can assign riders.'; end if;
+    if new.rider_name is distinct from old.rider_name or new.rider_phone is distinct from old.rider_phone then raise exception 'Only admin can assign riders.'; end if;
   end if;
   return new;
 end $$;
@@ -343,6 +346,20 @@ end $$;
 drop trigger if exists orders_zz_cod_paid on public.orders;
 create trigger orders_zz_cod_paid before update on public.orders for each row execute function public.cod_mark_paid();
 
+-- Order workflow: show the assigned rider's name/phone to the customer (filled automatically when admin assigns a rider)
+alter table public.orders add column if not exists rider_name  text;
+alter table public.orders add column if not exists rider_phone text;
+create or replace function public.set_rider_info() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.rider_id is distinct from old.rider_id then
+    if new.rider_id is null then new.rider_name := null; new.rider_phone := null;
+    else select full_name, phone into new.rider_name, new.rider_phone from public.profiles where id = new.rider_id; end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists orders_rider_info on public.orders;
+create trigger orders_rider_info before update on public.orders for each row execute function public.set_rider_info();
+
 
 -- Setup check used by /diagnose.html (returns only booleans and a count, no personal data)
 create or replace function public.pahunch_health() returns jsonb
@@ -351,6 +368,7 @@ language sql stable security definer set search_path = public as $$
     'schema', 2,
     'leads', to_regclass('public.leads') is not null,
     'profile_address', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'address'),
+    'rider_info', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'orders' and column_name = 'rider_name'),
     'place_order', exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'place_order'),
     'active_shops', (select count(*) from public.shops where is_active))
 $$;

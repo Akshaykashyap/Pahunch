@@ -10,6 +10,7 @@ Extend the PAHUNCH marketing site into a working ordering platform (website firs
 - Razorpay (online) + COD; Netlify Functions for order creation, signature verification, webhook
 - Admin / shop-owner / rider dashboard (overview, orders, requests, leads & messages, shops, menu, users)
 - Partner / Delivery Partner / Contact forms stored in DB (leads); Privacy Policy and Terms pages
+- Order workflow screen: one-tap Accept / Prepare / Out for delivery / Delivered, reject with reason, rider assignment with name/phone shown to customer, sound + tab-title alerts, WhatsApp/Call/Maps links
 - Installable PWA (manifest + service worker)
 
 **Out of scope / next phases**

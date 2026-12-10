@@ -171,7 +171,10 @@
         var d = load(), u = need(d); var o = d.orders.filter(function (x) { return x.id === id; })[0]; if (!o) throw new Error("Order not found.");
         if (patch.rider_id !== undefined && u.role !== "admin") throw new Error("Only admin can assign riders.");
         if (patch.payment_status !== undefined && u.role !== "admin") throw new Error("Not allowed to change payment details.");
-        Object.keys(patch).forEach(function (k) { o[k] = patch[k]; }); o.updated_at = new Date().toISOString(); save(d); return delay(withShop(d, o));
+        Object.keys(patch).forEach(function (k) { o[k] = patch[k]; });
+        if (patch.rider_id !== undefined) { var rd = d.users.filter(function (x) { return x.id === patch.rider_id; })[0]; o.rider_name = rd ? rd.full_name : null; o.rider_phone = rd ? rd.phone : null; }
+        if (o.status === "delivered" && o.payment_method === "cod" && o.payment_status === "pending") o.payment_status = "paid";
+        o.updated_at = new Date().toISOString(); save(d); return delay(withShop(d, o));
       },
       adminShops: function () { var d = load(), u = need(d); return delay(d.shops.filter(function (s) { return u.role === "admin" || s.owner_id === u.id; }).map(clone)); },
       saveShop: function (s) {
